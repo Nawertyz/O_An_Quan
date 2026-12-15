@@ -1,4 +1,5 @@
 using System;
+using System.Diagnostics;
 using System.IO;
 using System.Threading;
 using NAudio.Wave;
@@ -73,8 +74,9 @@ namespace AI
                 _bgOut.Play();
                 _bgRunning = true;
             }
-            catch
+            catch (Exception error)
             {
+                Trace.TraceWarning("Background music failed: {0}", error.GetType().Name);
                 SafeDisposeBg();
             }
         }
@@ -83,7 +85,14 @@ namespace AI
         {
             lock (_bgLock)
             {
-                if (!_bgRunning || AppState.IsMuted) return;
+                // Bỏ qua sự kiện đến muộn từ thiết bị phát đã được thay thế.
+                if (!ReferenceEquals(sender, _bgOut) || !_bgRunning || AppState.IsMuted) return;
+                if (e.Exception != null)
+                {
+                    _bgRunning = false;
+                    Trace.TraceWarning("Playback failed: {0}", e.Exception.GetType().Name);
+                    return;
+                }
                 if (_bgReader == null || _bgOut == null) return;
 
                 try
@@ -92,7 +101,11 @@ namespace AI
                     _bgReader.Position = 0;
                     _bgOut.Play();
                 }
-                catch { }
+                catch (Exception error)
+                {
+                    _bgRunning = false;
+                    Trace.TraceWarning("Audio loop failed: {0}", error.GetType().Name);
+                }
             }
         }
 
@@ -100,8 +113,8 @@ namespace AI
         {
             lock (_bgLock)
             {
-                try { _bgOut?.Stop(); } catch { }
                 _bgRunning = false;
+                TryAudioCleanup(() => _bgOut?.Stop());
             }
         }
 
@@ -115,11 +128,26 @@ namespace AI
             EnsureBackgroundMusic();
         }
 
+        // Một thiết bị gặp lỗi vẫn phải cho phép giải phóng các tài nguyên còn lại.
+        private static void TryAudioCleanup(Action release)
+        {
+            try
+            {
+                release();
+            }
+            catch (Exception error)
+            {
+                Trace.TraceWarning("Audio cleanup failed: {0}", error.GetType().Name);
+            }
+        }
+
         private static void SafeDisposeBg()
         {
-            try { _bgOut?.Stop();    } catch { }
-            try { _bgOut?.Dispose(); } catch { }
-            try { _bgReader?.Dispose(); } catch { }
+            _bgRunning = false;
+            if (_bgOut != null) _bgOut.PlaybackStopped -= OnBgStopped;
+            TryAudioCleanup(() => _bgOut?.Stop());
+            TryAudioCleanup(() => _bgOut?.Dispose());
+            TryAudioCleanup(() => _bgReader?.Dispose());
             _bgOut    = null;
             _bgReader = null;
         }
@@ -148,11 +176,14 @@ namespace AI
                     while (wo.PlaybackState == PlaybackState.Playing)
                         Thread.Sleep(50);
                 }
-                catch { }
+                catch (Exception error)
+                {
+                    Trace.TraceWarning("Sound effect failed: {0}", error.GetType().Name);
+                }
                 finally
                 {
-                    try { wo?.Dispose(); } catch { }
-                    try { rd?.Dispose(); } catch { }
+                    TryAudioCleanup(() => wo?.Dispose());
+                    TryAudioCleanup(() => rd?.Dispose());
                 }
             });
             t.IsBackground = true;
