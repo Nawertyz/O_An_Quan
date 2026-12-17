@@ -1,0 +1,13 @@
+PASS TC-OAQ-01 bàn cờ khởi tạo đúng 50 dân và 2 quan
+PASS TC-OAQ-02 rải, bốc tiếp và ăn một ô
+PASS TC-OAQ-03 gặp ô quan thì dừng lượt, không ăn
+PASS TC-OAQ-04 ăn ô quan được 10 điểm
+PASS TC-OAQ-05 ăn liên tiếp nhiều ô (chuỗi trống-có)
+PASS TC-OAQ-06 nước đi không hợp lệ không làm đổi bàn cờ
+PASS TC-OAQ-07 rải lại từ quân đã ăn của mình
+PASS TC-OAQ-08 thiếu quân thì vay đối thủ
+PASS TC-OAQ-09 DEF-OAQ-01 rải lại thất bại không làm mất quân
+PASS TC-OAQ-10 kết ván: thu dân trên bàn và trả nợ
+PASS TC-OAQ-11 hòa trả về -1
+PASS TC-OAQ-12 bảo toàn quân qua 2.000 ván ngẫu nhiên và mọi ván đều kết thúc
+Total 12 | PASS 12 | FAIL 0
